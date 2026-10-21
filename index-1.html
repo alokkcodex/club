@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Student Registration Form</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", Arial, sans-serif; }
+  body {
+    min-height: 100vh;
+    background: linear-gradient(135deg, #4f46e5, #06b6d4);
+    display: flex; justify-content: center; align-items: center;
+    padding: 24px;
+  }
+  .card {
+    background: #fff; width: 100%; max-width: 560px;
+    border-radius: 16px; padding: 32px 28px;
+    box-shadow: 0 20px 50px rgba(0,0,0,.25);
+  }
+  h1 { text-align: center; color: #1e1b4b; margin-bottom: 4px; }
+  .sub { text-align: center; color: #64748b; margin-bottom: 24px; font-size: 14px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .field { margin-bottom: 16px; display: flex; flex-direction: column; }
+  label { font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 6px; }
+  input, select, textarea {
+    padding: 11px 12px; border: 1.5px solid #cbd5e1; border-radius: 8px;
+    font-size: 14px; outline: none; transition: border .2s, box-shadow .2s;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: #4f46e5; box-shadow: 0 0 0 3px rgba(79,70,229,.15);
+  }
+  .field.invalid input, .field.invalid select, .field.invalid textarea { border-color: #ef4444; }
+  .error { color: #ef4444; font-size: 12px; margin-top: 4px; min-height: 14px; }
+  .radios { display: flex; gap: 16px; padding-top: 6px; }
+  .radios label { font-weight: 500; margin: 0; display: flex; align-items: center; gap: 6px; }
+  button {
+    width: 100%; padding: 13px; border: none; border-radius: 8px;
+    background: #4f46e5; color: #fff; font-size: 16px; font-weight: 600;
+    cursor: pointer; transition: background .2s, transform .1s;
+  }
+  button:hover { background: #4338ca; }
+  button:active { transform: scale(.98); }
+  button:disabled { background: #94a3b8; cursor: not-allowed; }
+  #message { margin-top: 16px; text-align: center; font-size: 14px; font-weight: 600; }
+  .ok { color: #16a34a; } .bad { color: #dc2626; }
+  @media (max-width: 520px) { .row { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>🎓 Student Registration</h1>
+  <p class="sub">Fill in your details to register</p>
+
+  <form id="regForm" novalidate>
+    <div class="field">
+      <label for="name">Full Name</label>
+      <input type="text" id="name" placeholder="e.g. Alok Kumar">
+      <span class="error"></span>
+    </div>
+
+    <div class="row">
+      <div class="field">
+        <label for="email">Email</label>
+        <input type="email" id="email" placeholder="you@example.com">
+        <span class="error"></span>
+      </div>
+      <div class="field">
+        <label for="phone">Phone</label>
+        <input type="tel" id="phone" placeholder="10-digit number" maxlength="10">
+        <span class="error"></span>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="field">
+        <label for="dob">Date of Birth</label>
+        <input type="date" id="dob">
+        <span class="error"></span>
+      </div>
+      <div class="field" id="genderField">
+        <label>Gender</label>
+        <div class="radios">
+          <label><input type="radio" name="gender" value="Male"> Male</label>
+          <label><input type="radio" name="gender" value="Female"> Female</label>
+          <label><input type="radio" name="gender" value="Other"> Other</label>
+        </div>
+        <span class="error"></span>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="field">
+        <label for="course">Course</label>
+        <select id="course">
+          <option value="">-- Select --</option>
+          <option>BTech CSE</option>
+          <option>BTech IT</option>
+          <option>BTech ECE</option>
+          <option>BCA</option>
+          <option>MCA</option>
+        </select>
+        <span class="error"></span>
+      </div>
+      <div class="field">
+        <label for="year">Year</label>
+        <select id="year">
+          <option value="">-- Select --</option>
+          <option>1st Year</option>
+          <option>2nd Year</option>
+          <option>3rd Year</option>
+          <option>4th Year</option>
+        </select>
+        <span class="error"></span>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="address">Address</label>
+      <textarea id="address" rows="3" placeholder="Your full address"></textarea>
+      <span class="error"></span>
+    </div>
+
+    <button type="submit" id="submitBtn">Register</button>
+    <p id="message"></p>
+  </form>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getFirestore, collection, addDoc, serverTimestamp }
+    from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  // 🔧 STEP 1: Replace with YOUR config from Firebase Console
+  // (Project settings → General → Your apps → Web app → SDK setup)
+  const firebaseConfig = {
+    apiKey: "YOUR_API_KEY",
+    authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+    projectId: "YOUR_PROJECT_ID",
+    storageBucket: "YOUR_PROJECT_ID.appspot.com",
+    messagingSenderId: "YOUR_SENDER_ID",
+    appId: "YOUR_APP_ID"
+  };
+
+  const configured = firebaseConfig.apiKey !== "YOUR_API_KEY";
+  const db = configured ? getFirestore(initializeApp(firebaseConfig)) : null;
+
+  const form = document.getElementById("regForm");
+  const msg = document.getElementById("message");
+  const btn = document.getElementById("submitBtn");
+
+  const $ = id => document.getElementById(id);
+
+  function setError(inputEl, text) {
+    const field = inputEl.closest(".field");
+    field.classList.toggle("invalid", !!text);
+    field.querySelector(".error").textContent = text || "";
+    return !text;
+  }
+
+  function validate() {
+    let ok = true;
+
+    const name = $("name").value.trim();
+    ok &= setError($("name"),
+      !name ? "Name is required" :
+      !/^[A-Za-z .]{3,}$/.test(name) ? "Use letters only (min 3 characters)" : "");
+
+    const email = $("email").value.trim();
+    ok &= setError($("email"),
+      !email ? "Email is required" :
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? "Enter a valid email" : "");
+
+    const phone = $("phone").value.trim();
+    ok &= setError($("phone"),
+      !phone ? "Phone is required" :
+      !/^[6-9]\d{9}$/.test(phone) ? "Enter a valid 10-digit Indian mobile number" : "");
+
+    const dob = $("dob").value;
+    let dobErr = "";
+    if (!dob) dobErr = "Date of birth is required";
+    else {
+      const age = (Date.now() - new Date(dob)) / (365.25 * 24 * 3600 * 1000);
+      if (age < 15 || age > 60) dobErr = "Enter a valid date of birth";
+    }
+    ok &= setError($("dob"), dobErr);
+
+    const gender = document.querySelector('input[name="gender"]:checked');
+    ok &= setError($("genderField").querySelector(".radios"), gender ? "" : "Select a gender");
+
+    ok &= setError($("course"), $("course").value ? "" : "Select a course");
+    ok &= setError($("year"), $("year").value ? "" : "Select a year");
+
+    const address = $("address").value.trim();
+    ok &= setError($("address"),
+      address.length < 10 ? "Address must be at least 10 characters" : "");
+
+    return !!ok;
+  }
+
+  // Clear errors while typing
+  form.querySelectorAll("input, select, textarea").forEach(el =>
+    el.addEventListener("input", () => {
+      const f = el.closest(".field");
+      if (f) { f.classList.remove("invalid"); f.querySelector(".error").textContent = ""; }
+    })
+  );
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    msg.textContent = "";
+    if (!validate()) return;
+
+    if (!configured) {
+      msg.className = "bad";
+      msg.textContent = "⚠️ Add your Firebase config in the script first.";
+      return;
+    }
+
+    const data = {
+      name: $("name").value.trim(),
+      email: $("email").value.trim(),
+      phone: $("phone").value.trim(),
+      dob: $("dob").value,
+      gender: document.querySelector('input[name="gender"]:checked').value,
+      course: $("course").value,
+      year: $("year").value,
+      address: $("address").value.trim(),
+      createdAt: serverTimestamp()
+    };
+
+    btn.disabled = true; btn.textContent = "Saving...";
+    try {
+      await addDoc(collection(db, "students"), data);
+      msg.className = "ok";
+      msg.textContent = "✅ Registration successful!";
+      form.reset();
+    } catch (err) {
+      console.error(err);
+      msg.className = "bad";
+      msg.textContent = "❌ Could not save. Check Firestore rules & config.";
+    } finally {
+      btn.disabled = false; btn.textContent = "Register";
+    }
+  });
+</script>
+</body>
+</html>

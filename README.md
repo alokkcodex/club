@@ -1,5 +1,5 @@
 # 🚀 My Dev Journey
-
+ 
 Hi, I'm **Alok** — an incoming BTech CS student, aspiring **Data Analyst**.
 
 This repo has my first steps in coding — starting simple, and building toward Data Analysis.

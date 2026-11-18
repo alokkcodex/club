@@ -1,4 +1,4 @@
-# 🚀 My Dev Journey
+# 🚀 My Dev Journey 
  
 Hi, I'm **Alok** — an incoming BTech CS student, aspiring **Data Analyst**.
 

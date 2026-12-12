@@ -13,4 +13,4 @@ A small Python script that finds the class average, topper, and who needs improv
 - VS Code
 
 --- 
-*Every expert was once a beginner. 🌱* 
+*Every expert was once a beginner. 🌱*  
